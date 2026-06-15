@@ -25,7 +25,7 @@ import bcrypt
 import httpx
 import jwt
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
+from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -46,6 +46,8 @@ EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
 JWT_SECRET = os.environ.get("DIRECTOR_JWT_SECRET", "director-secret-change-me")
 JWT_ALGO = "HS256"
 JWT_TTL_DAYS = 30
+COOKIE_NAME = "director_token"
+COOKIE_MAX_AGE = JWT_TTL_DAYS * 24 * 3600
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 log = logging.getLogger("director")
@@ -473,18 +475,46 @@ async def get_settings_doc() -> dict:
     return doc
 
 
-async def require_auth(authorization: Optional[str] = Header(default=None)) -> dict:
+async def require_auth(
+    authorization: Optional[str] = Header(default=None),
+    director_token: Optional[str] = Cookie(default=None),
+) -> dict:
     settings_doc = await get_settings_doc()
     # If no passcode set, the shop runs in "open" mode (first-run experience).
     if not settings_doc.get("passcode_hash"):
         return {"role": "owner", "open_mode": True}
-    if not authorization or not authorization.lower().startswith("bearer "):
+
+    # Accept token from httpOnly cookie OR Authorization header
+    token: Optional[str] = None
+    if director_token:
+        token = director_token
+    elif authorization and authorization.lower().startswith("bearer "):
+        token = authorization.split(" ", 1)[1].strip()
+
+    if not token:
         raise HTTPException(status_code=401, detail="Sign in required")
-    token = authorization.split(" ", 1)[1].strip()
     claims = decode_token(token)
     if not claims:
         raise HTTPException(status_code=401, detail="Session expired")
     return claims
+
+
+def _set_session_cookie(response: Response, token: str) -> None:
+    """Set the httpOnly session cookie. SameSite=Lax works because frontend and
+    /api are on the same origin in our deployment; Secure is on for HTTPS."""
+    response.set_cookie(
+        key=COOKIE_NAME,
+        value=token,
+        max_age=COOKIE_MAX_AGE,
+        httponly=True,
+        samesite="lax",
+        secure=True,
+        path="/",
+    )
+
+
+def _clear_session_cookie(response: Response) -> None:
+    response.delete_cookie(key=COOKIE_NAME, path="/")
 
 
 # ---------------------------------------------------------------------------
@@ -539,37 +569,54 @@ async def auth_state():
 
 
 @api.post("/auth/set-passcode")
-async def set_passcode(body: SetPasscodeBody, authorization: Optional[str] = Header(default=None)):
+async def set_passcode(
+    body: SetPasscodeBody,
+    response: Response,
+    authorization: Optional[str] = Header(default=None),
+    director_token: Optional[str] = Cookie(default=None),
+):
     s = await get_settings_doc()
     code = (body.passcode or "").strip()
     if len(code) < 4:
         raise HTTPException(400, "Passcode must be at least 4 characters")
-    # If passcode is already set, require auth to change it
+    # If passcode is already set, require existing session to change it
     if s.get("passcode_hash"):
-        if not authorization or not authorization.lower().startswith("bearer "):
-            raise HTTPException(401, "Sign in to change the passcode")
-        if not decode_token(authorization.split(" ", 1)[1].strip()):
+        existing = None
+        if director_token:
+            existing = decode_token(director_token)
+        elif authorization and authorization.lower().startswith("bearer "):
+            existing = decode_token(authorization.split(" ", 1)[1].strip())
+        if not existing:
             raise HTTPException(401, "Sign in to change the passcode")
     await col_settings.update_one(
         {"_id": "shop"},
         {"$set": {"passcode_hash": hash_password(code), "updated_at": now_iso()}},
     )
     token = make_token({"sub": "owner", "role": "owner"})
+    _set_session_cookie(response, token)
     return {"ok": True, "token": token}
 
 
 @api.post("/auth/login")
-async def login(body: LoginBody):
+async def login(body: LoginBody, response: Response):
     s = await get_settings_doc()
     h = s.get("passcode_hash", "")
     if not h:
         # Open mode — issue a token
         token = make_token({"sub": "owner", "role": "owner"})
+        _set_session_cookie(response, token)
         return {"ok": True, "token": token, "open_mode": True}
     if not verify_password(body.passcode, h):
         raise HTTPException(401, "Wrong passcode")
     token = make_token({"sub": "owner", "role": "owner"})
+    _set_session_cookie(response, token)
     return {"ok": True, "token": token}
+
+
+@api.post("/auth/logout")
+async def logout(response: Response):
+    _clear_session_cookie(response)
+    return {"ok": True}
 
 
 # =============================================================================
@@ -1377,7 +1424,6 @@ async def revenue_series(
 ):
     if not (re.fullmatch(r"\d{4}-\d{2}-\d{2}", issued_from) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", issued_to)):
         raise HTTPException(400, "Use YYYY-MM-DD")
-    bucket_len = {"day": 10, "week": 7, "month": 7}[group_by]
     docs = await col_invoices.find(
         {"document_type": "invoice", "status": {"$ne": "void"},
          "issued_at": {"$gte": issued_from, "$lt": issued_to + "T99:99:99"}},
@@ -1485,7 +1531,7 @@ async def ai_predictive(body: AIPredictiveBody, _=Depends(require_auth)):
     history_lines = []
     if inv_ids:
         lines = await col_lines.find({"invoice_id": {"$in": inv_ids}}, {"_id": 0, "description": 1, "kind": 1}).limit(40).to_list(40)
-        history_lines = [f"- ({l['kind']}) {l['description']}" for l in lines]
+        history_lines = [f"- ({ln['kind']}) {ln['description']}" for ln in lines]
     label = " ".join(str(x) for x in [veh.get("year") or "", veh.get("make", ""), veh.get("model", ""), veh.get("trim", "")] if x).strip()
     odo = veh.get("odometer")
     system = (

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { api, fmt } from "@/lib/api";
 import { TID } from "@/constants/testIds";
 import { PageHeader, Panel, Button, Pill } from "@/components/ui-bits";
+import { getInvoiceTone, getUrgencyTone } from "@/lib/status";
 
 export default function VehicleDetailPage() {
   const { id } = useParams();
@@ -132,22 +133,23 @@ export default function VehicleDetailPage() {
 
             {predict?.items?.length > 0 && (
               <ul className="mt-4 space-y-3">
-                {predict.items.map((p, idx) => (
-                  <li key={idx} className="border-l-2 border-primary/60 bg-secondary/40 px-3 py-2">
-                    <div className="flex items-center justify-between">
-                      <div className="font-medium">{p.title}</div>
-                      <Pill tone={p.urgency === "high" ? "red" : p.urgency === "medium" ? "amber" : "zinc"}>
-                        {p.urgency || "—"}
-                      </Pill>
-                    </div>
-                    <div className="mt-1 text-xs text-muted-foreground">{p.reason}</div>
-                    {p.timeframe ? (
-                      <div className="mt-1 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                        {p.timeframe}
+                {predict.items.map((p, idx) => {
+                  const key = `${p.title || "item"}-${idx}`;
+                  return (
+                    <li key={key} className="border-l-2 border-primary/60 bg-secondary/40 px-3 py-2">
+                      <div className="flex items-center justify-between">
+                        <div className="font-medium">{p.title}</div>
+                        <Pill tone={getUrgencyTone(p.urgency)}>{p.urgency || "—"}</Pill>
                       </div>
-                    ) : null}
-                  </li>
-                ))}
+                      <div className="mt-1 text-xs text-muted-foreground">{p.reason}</div>
+                      {p.timeframe ? (
+                        <div className="mt-1 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                          {p.timeframe}
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ul>
             )}
             {predict && (!predict.items || predict.items.length === 0) && (
@@ -191,11 +193,7 @@ export default function VehicleDetailPage() {
                       {i.balance > 0.005 ? <Pill tone="amber">{fmt.money(i.balance)}</Pill> : "—"}
                     </td>
                     <td>
-                      <Pill
-                        tone={i.status === "void" ? "red" : i.status === "completed" ? "green" : "amber"}
-                      >
-                        {i.status}
-                      </Pill>
+                      <Pill tone={getInvoiceTone(i.status, i.balance)}>{i.status}</Pill>
                     </td>
                   </tr>
                 ))}

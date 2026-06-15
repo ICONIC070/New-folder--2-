@@ -1,9 +1,10 @@
 /** Inventory / parts catalog */
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { MagnifyingGlass, Plus, Cube, Trash, Pencil } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api, fmt } from "@/lib/api";
 import { TID } from "@/constants/testIds";
+import { getKindTone } from "@/lib/status";
 import {
   PageHeader,
   Panel,
@@ -36,21 +37,23 @@ export default function InventoryPage() {
   const [form, setForm] = useState(blank);
   const [busy, setBusy] = useState(false);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const d = await api.listInventory({ search, limit: 500 });
       setItems(d.items || []);
+    } catch (e) {
+      console.error("Inventory load failed:", e);
+      toast.error("Could not load catalog");
     } finally {
       setLoading(false);
     }
-  };
+  }, [search]);
 
   useEffect(() => {
     const t = setTimeout(load, 200);
     return () => clearTimeout(t);
-    // eslint-disable-next-line
-  }, [search]);
+  }, [load]);
 
   const openCreate = () => {
     setEdit(null);
@@ -180,9 +183,7 @@ export default function InventoryPage() {
               {items.map((it) => (
                 <tr key={it.id} data-testid={TID.inventory.row(it.id)}>
                   <td>
-                    <Pill tone={it.kind === "part" ? "blue" : it.kind === "labor" ? "amber" : "zinc"}>
-                      {it.kind}
-                    </Pill>
+                    <Pill tone={getKindTone(it.kind)}>{it.kind}</Pill>
                   </td>
                   <td className="font-mono text-xs">{it.part_number || "—"}</td>
                   <td className="font-medium">{it.description}</td>

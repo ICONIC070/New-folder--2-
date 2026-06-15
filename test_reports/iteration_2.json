@@ -1,0 +1,44 @@
+{
+  "summary": "Refactor regression pass for Director Auto Shop OS. 16/16 pytest backend tests passed including 7 NEW cookie-auth tests (login sets HttpOnly+Secure+SameSite=Lax cookie, protected routes accept cookie OR Bearer header, no-auth=401, logout clears cookie with Max-Age=0/expires-1970, set-passcode unauth=401, set-passcode via cookie session=200). Existing invoice math (subtotal 220, tax 28.60, total 248.60, balance 48.60 after $200 payment) still exact. Frontend smoke: unlock with '1234' transitions to front-desk; localStorage now contains ONLY 'director.authed' marker (no JWT); document.cookie does NOT expose director_token (HttpOnly enforced); Playwright browser context confirms director_token cookie attributes httpOnly=True secure=True sameSite=Lax. Sidebar nav (Customers, Vehicles, Invoices, Inventory, Reports, Settings) all reachable via data-testid='nav-*'. Ctrl+K command palette opens. Refactored CustomerDetailPage renders Vehicles + Invoices sections. NewInvoiceModal (useMemo refactor) shows correctly-filtered customer list. Reports renders recharts chart + top-customers panel. Settings has 14 inputs incl. shop_name persisted across reload. Inventory modal description input now has data-testid='inventory-description-input' as requested.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "AppShell modal overlay", "issues": ["Open modals (role='dialog') keep their backdrop in DOM and intercept sidebar nav clicks until explicitly closed. Pre-existing from iteration_1 — not a refactor regression. Modal does now have role='dialog' aria-modal='true' (good improvement)."]},
+      {"screen": "Reports", "issues": ["Initial recharts width/height warning on first render (cosmetic, chart still renders)."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_director_backend.py",
+    "/app/backend/tests/test_cookie_auth.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Optional: close any open modal when a sidebar nav link is clicked (or set pointer-events: none on the backdrop after dismissal) — improves multi-page UX flow.",
+    "Optional: silence initial recharts width(-1)/height(-1) warning by setting min-height on the chart wrapper."
+  ],
+  "critical_code_review_comments": [
+    "Auth refactor is clean: require_auth() accepts EITHER httpOnly cookie OR Authorization: Bearer header (line 478–499 server.py) — preserves SSE/fetch compatibility while moving the primary session to a secure cookie.",
+    "Cookie attributes are correct for production deploy: HttpOnly + Secure + SameSite=Lax + path='/' + max_age=30d (lines 502–513). Lax is appropriate because frontend and /api share an origin in this deployment.",
+    "set-passcode requires existing session when passcode_hash is already set (lines 583–590) — correctly blocks unauthenticated rotation.",
+    "logout uses response.delete_cookie which emits an expired Set-Cookie — verified Max-Age=0 / expires=1970 in test.",
+    "Frontend correctly drops JWT from localStorage: only 'director.authed' marker remains; tokenStore is a compat shim — confirmed via page.evaluate.",
+    "CORS still uses allow_credentials=True with allow_origins from env (default '*' in code) — browsers reject credentials with wildcard; CORS_ORIGINS must be explicit for production. Same-origin works here so it's not biting, but flag for prod hardening.",
+    "JWT_SECRET fallback default 'director-secret-change-me' still present (line 46) — should fail-fast if missing for prod.",
+    "server.py still ~1584 lines (pre-existing) — refactor scope was frontend; consider future split into routers."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_cookie_auth.py (new — 7 tests for cookie auth refactor)"
+  ],
+  "success_rate": {"backend": "100% (16/16)", "frontend": "All refactor-relevant flows verified"},
+  "test_credentials": "Shop passcode '1234' set (matches /app/memory/test_credentials.md).",
+  "seed_data_creation": "Reused TEST_-prefixed data from iteration_1. Added a 2nd 'Acme Towing' invoice via test_full_invoice_flow rerun — totals match spec exactly.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Pytest regression suite is now split into two files: /app/backend/tests/test_director_backend.py (functional flows, 9 tests) and /app/backend/tests/test_cookie_auth.py (auth refactor, 7 tests). Both use REACT_APP_BACKEND_URL from env and finish in ~10s combined. Frontend cookie 'director_token' is HttpOnly+Secure+SameSite=Lax — when writing Playwright tests, login via the UI passcode flow OR use page.context.add_cookies with director_token returned from POST /api/auth/login. localStorage flag 'director.authed' is the only client-side gate. The refactored Modal component now has role='dialog' aria-modal='true' — selectors can scope to '[role=\"dialog\"]'.",
+  "rca of the issue": "No outstanding bugs from this refactor. The pre-existing modal-overlay-blocks-sidebar-click issue from iteration_1 still applies but is unrelated to this refactor. All acceptance criteria from the review_request are satisfied: cookie has HttpOnly/Secure/SameSite=Lax, cookie OR bearer works, logout clears cookie, set-passcode requires auth when set, invoice math still exact (220/28.60/248.60/48.60), AI SSE still streams, localStorage carries only director.authed marker, inventory-description-input testid added, sub-components on CustomerDetailPage render, NewInvoiceModal useMemo path works, reports/settings/sidebar nav/Ctrl+K all functional."
+}

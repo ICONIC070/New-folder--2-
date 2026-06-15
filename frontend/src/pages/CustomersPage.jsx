@@ -1,5 +1,5 @@
 /** Customers list & creation */
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MagnifyingGlass, Plus, UsersThree } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -39,26 +39,24 @@ export default function CustomersPage() {
   const [form, setForm] = useState(blankForm);
   const [saving, setSaving] = useState(false);
 
-  const load = async (q = search) => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await api.listCustomers({ search: q, limit: 200 });
+      const data = await api.listCustomers({ search, limit: 200 });
       setItems(data.items || []);
       setTotal(data.total || 0);
+    } catch (e) {
+      console.error("Customers load failed:", e);
+      toast.error("Could not load customers");
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    load("");
-  }, []);
-
-  useEffect(() => {
-    const t = setTimeout(() => load(search), 220);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line
   }, [search]);
+
+  useEffect(() => {
+    const t = setTimeout(load, 220);
+    return () => clearTimeout(t);
+  }, [load]);
 
   const save = async () => {
     if (!form.name.trim()) {

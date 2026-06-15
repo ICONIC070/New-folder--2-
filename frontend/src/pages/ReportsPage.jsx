@@ -1,5 +1,5 @@
 /** Reports — revenue series, HST, top customers, period summary */
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -10,6 +10,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import { ChartLineUp, ArrowRight } from "@phosphor-icons/react";
+import { toast } from "sonner";
 import { api, fmt } from "@/lib/api";
 import { TID } from "@/constants/testIds";
 import { PageHeader, Panel, Stat, Button, Label, Input, TabBar } from "@/components/ui-bits";
@@ -32,7 +33,7 @@ export default function ReportsPage() {
   const [series, setSeries] = useState([]);
   const [top, setTop] = useState([]);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       const [s, r, t] = await Promise.all([
         api.periodSummary(from, to),
@@ -43,14 +44,14 @@ export default function ReportsPage() {
       setSeries(r.series || []);
       setTop(t || []);
     } catch (e) {
-      // ignore
+      console.error("Reports load failed:", e);
+      toast.error("Could not load reports");
     }
-  };
+  }, [from, to, group]);
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line
-  }, [from, to, group]);
+  }, [load]);
 
   const presets = [
     { label: "7 days", from: daysAgo(7) },

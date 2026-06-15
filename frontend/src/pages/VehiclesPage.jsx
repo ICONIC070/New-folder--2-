@@ -1,5 +1,5 @@
 /** Vehicles list */
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MagnifyingGlass, Plus, Car } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -65,7 +65,8 @@ export default function VehiclesPage() {
       const data = await api.listCustomers({ limit: 500 });
       setCustomers(data.items || []);
     } catch (e) {
-      /* ignore */
+      console.warn("Could not preload customers:", e);
+      toast.error("Could not load customers");
     }
     setModal(true);
   };
@@ -181,28 +182,29 @@ export default function VehiclesPage() {
                   </td>
                 </tr>
               )}
-              {items.map((v) => (
-                <tr
-                  key={v.id}
-                  data-testid={TID.vehicles.row(v.id)}
-                  className="cursor-pointer"
-                  onClick={() => nav(`/vehicles/${v.id}`)}
-                >
-                  <td>
-                    <div className="font-medium">
-                      {[v.year, v.make, v.model].filter(Boolean).join(" ")}
-                    </div>
-                    <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                      {v.trim || v.color}
-                    </div>
-                  </td>
-                  <td className="font-mono text-xs">{v.vin || "—"}</td>
-                  <td className="font-mono text-xs">{v.plate || "—"}</td>
-                  <td className="text-muted-foreground">{v.customer_name || "—"}</td>
-                  <td className="text-right num">{fmt.km(v.odometer)}</td>
-                  <td className="text-muted-foreground">{fmt.date(v.updated_at)}</td>
-                </tr>
-              ))}
+              {items.map((v) => {
+                const label = [v.year, v.make, v.model].filter(Boolean).join(" ");
+                return (
+                  <tr
+                    key={v.id}
+                    data-testid={TID.vehicles.row(v.id)}
+                    className="cursor-pointer"
+                    onClick={() => nav(`/vehicles/${v.id}`)}
+                  >
+                    <td>
+                      <div className="font-medium">{label}</div>
+                      <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                        {v.trim || v.color}
+                      </div>
+                    </td>
+                    <td className="font-mono text-xs">{v.vin || "—"}</td>
+                    <td className="font-mono text-xs">{v.plate || "—"}</td>
+                    <td className="text-muted-foreground">{v.customer_name || "—"}</td>
+                    <td className="text-right num">{fmt.km(v.odometer)}</td>
+                    <td className="text-muted-foreground">{fmt.date(v.updated_at)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </Panel>

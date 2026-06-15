@@ -15,7 +15,7 @@ import {
   Plus,
 } from "@phosphor-icons/react";
 import { TID } from "@/constants/testIds";
-import { api, tokenStore } from "@/lib/api";
+import { api, sessionFlag } from "@/lib/api";
 import CommandPalette from "@/components/CommandPalette";
 
 const NAV = [
@@ -71,8 +71,13 @@ export default function AppShell({ children }) {
     return () => window.removeEventListener("keydown", handler);
   }, [nav]);
 
-  const lock = useCallback(() => {
-    tokenStore.clear();
+  const lock = useCallback(async () => {
+    try {
+      await api.logout();
+    } catch (e) {
+      // Even if the server call fails, clear local session
+      sessionFlag.clear();
+    }
     window.location.href = "/unlock";
   }, []);
 

@@ -153,24 +153,26 @@ export default function CommandPalette({ open, onOpenChange }) {
                 <div className="mb-1 mt-2 px-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
                   Vehicles
                 </div>
-                {results.vehicles.map((v) => (
-                  <Command.Item
-                    key={v.id}
-                    value={`vehicle-${v.id}`}
-                    onSelect={() => go(`/vehicles/${v.id}`)}
-                    className="flex cursor-pointer items-center justify-between rounded-sm px-3 py-2 aria-selected:bg-secondary"
-                  >
-                    <div>
-                      <div className="font-medium">
-                        {[v.year, v.make, v.model].filter(Boolean).join(" ")}
+                {results.vehicles.map((v) => {
+                  const label = [v.year, v.make, v.model].filter(Boolean).join(" ");
+                  const sub = [v.plate, v.vin].filter(Boolean).join(" • ");
+                  return (
+                    <Command.Item
+                      key={v.id}
+                      value={`vehicle-${v.id}`}
+                      onSelect={() => go(`/vehicles/${v.id}`)}
+                      className="flex cursor-pointer items-center justify-between rounded-sm px-3 py-2 aria-selected:bg-secondary"
+                    >
+                      <div>
+                        <div className="font-medium">{label}</div>
+                        <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                          {sub}
+                        </div>
                       </div>
-                      <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                        {[v.plate, v.vin].filter(Boolean).join(" • ")}
-                      </div>
-                    </div>
-                    <span className="pill pill-zinc">VEH</span>
-                  </Command.Item>
-                ))}
+                      <span className="pill pill-zinc">VEH</span>
+                    </Command.Item>
+                  );
+                })}
               </Command.Group>
             )}
 

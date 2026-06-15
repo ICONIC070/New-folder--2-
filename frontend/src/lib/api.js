@@ -1,33 +1,44 @@
-/** Director — central API client */
+/** Director — central API client.
+ *
+ * Auth model: httpOnly cookie `director_token` set by the backend on
+ * /auth/login or /auth/set-passcode. The cookie travels automatically
+ * on same-origin requests with `withCredentials: true`. Frontend keeps
+ * a non-sensitive "authed" flag in localStorage only so the router knows
+ * if a session likely exists, avoiding an extra network round-trip on
+ * every navigation.
+ */
 import axios from "axios";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 export const API = `${BACKEND_URL}/api`;
 
-const TOKEN_KEY = "director.token";
+const FLAG_KEY = "director.authed";
 
-export const tokenStore = {
-  get: () => localStorage.getItem(TOKEN_KEY) || "",
-  set: (t) => localStorage.setItem(TOKEN_KEY, t || ""),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
+export const sessionFlag = {
+  isSet: () => localStorage.getItem(FLAG_KEY) === "1",
+  set: () => localStorage.setItem(FLAG_KEY, "1"),
+  clear: () => localStorage.removeItem(FLAG_KEY),
 };
 
-const client = axios.create({ baseURL: API });
+// Back-compat shim — older callers used tokenStore; map to the flag.
+export const tokenStore = {
+  get: () => (sessionFlag.isSet() ? "session" : ""),
+  set: (_t) => sessionFlag.set(),
+  clear: () => sessionFlag.clear(),
+};
 
-client.interceptors.request.use((cfg) => {
-  const t = tokenStore.get();
-  if (t) cfg.headers.Authorization = `Bearer ${t}`;
-  return cfg;
+const client = axios.create({
+  baseURL: API,
+  withCredentials: true, // send/receive the httpOnly session cookie
 });
 
 client.interceptors.response.use(
   (r) => r,
   (err) => {
     if (err?.response?.status === 401) {
-      // Don't auto-clear on /auth/login itself
       const url = err?.config?.url || "";
-      if (!url.includes("/auth/login")) {
-        tokenStore.clear();
+      if (!url.includes("/auth/login") && !url.includes("/auth/set-passcode")) {
+        sessionFlag.clear();
         if (window.location.pathname !== "/unlock") {
           window.location.href = "/unlock";
         }
@@ -40,8 +51,21 @@ client.interceptors.response.use(
 export const api = {
   // Auth
   state: () => client.get("/auth/state").then((r) => r.data),
-  login: (passcode) => client.post("/auth/login", { passcode }).then((r) => r.data),
-  setPasscode: (passcode) => client.post("/auth/set-passcode", { passcode }).then((r) => r.data),
+  login: (passcode) =>
+    client.post("/auth/login", { passcode }).then((r) => {
+      sessionFlag.set();
+      return r.data;
+    }),
+  setPasscode: (passcode) =>
+    client.post("/auth/set-passcode", { passcode }).then((r) => {
+      sessionFlag.set();
+      return r.data;
+    }),
+  logout: () =>
+    client.post("/auth/logout").then((r) => {
+      sessionFlag.clear();
+      return r.data;
+    }),
   discover: () => client.get("/discover").then((r) => r.data),
 
   // Settings
@@ -101,12 +125,12 @@ export const api = {
   addPayment: (id, data) => client.post(`/invoices/${id}/payments`, data).then((r) => r.data),
   voidPayment: (id) => client.delete(`/payments/${id}`).then((r) => r.data),
 
-  // AI streaming
+  // AI streaming — fetch is used directly so we can read the SSE stream
   aiRepairNotes: async (body, onDelta) => {
-    const t = tokenStore.get();
     const res = await fetch(`${API}/ai/repair-notes`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` },
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
     if (!res.ok || !res.body) throw new Error(`AI request failed (${res.status})`);

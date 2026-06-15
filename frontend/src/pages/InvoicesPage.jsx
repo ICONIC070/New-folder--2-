@@ -1,10 +1,11 @@
 /** Invoices list */
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MagnifyingGlass, Plus, Receipt } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api, fmt } from "@/lib/api";
 import { TID } from "@/constants/testIds";
+import { getInvoiceTone } from "@/lib/status";
 import {
   PageHeader,
   Panel,
@@ -35,7 +36,7 @@ export default function InvoicesPage() {
   const [loading, setLoading] = useState(true);
   const [newOpen, setNewOpen] = useState(false);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const data = await api.listInvoices({ search, status: tab, limit: 200 });
@@ -43,16 +44,18 @@ export default function InvoicesPage() {
       setCounts(data.status_counts || {});
       setBalSum(data.balance_sum || 0);
       setTotal(data.total || 0);
+    } catch (e) {
+      console.error("Invoices load failed:", e);
+      toast.error("Could not load invoices");
     } finally {
       setLoading(false);
     }
-  };
+  }, [search, tab]);
 
   useEffect(() => {
     const t = setTimeout(load, 200);
     return () => clearTimeout(t);
-    // eslint-disable-next-line
-  }, [search, tab]);
+  }, [load]);
 
   const tabsWithCounts = TABS.map((t) => ({
     ...t,
@@ -146,9 +149,7 @@ export default function InvoicesPage() {
                     {i.balance > 0.005 ? <Pill tone="amber">{fmt.money(i.balance)}</Pill> : "—"}
                   </td>
                   <td>
-                    <Pill tone={i.status === "void" ? "red" : i.status === "completed" ? "green" : i.status === "draft" ? "zinc" : "amber"}>
-                      {i.status}
-                    </Pill>
+                    <Pill tone={getInvoiceTone(i.status, i.balance)}>{i.status}</Pill>
                   </td>
                 </tr>
               ))}

@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
-import { api, tokenStore } from "@/lib/api";
+import { api, sessionFlag } from "@/lib/api";
 import AppShell from "@/components/AppShell";
 import UnlockPage from "@/pages/UnlockPage";
 import FrontDeskPage from "@/pages/FrontDeskPage";
@@ -25,15 +25,16 @@ function Protected({ children }) {
     let cancelled = false;
     (async () => {
       const state = await api.state().catch(() => ({ passcode_set: true }));
-      const token = tokenStore.get();
-      // If passcode not set yet, redirect to unlock for first-time setup
-      if (!state.passcode_set && !token) {
+      const flagged = sessionFlag.isSet();
+      // First-run: no passcode set → send to /unlock for onboarding
+      if (!state.passcode_set && !flagged) {
         if (!cancelled) {
           nav("/unlock", { replace: true, state: { from: loc.pathname } });
         }
         return;
       }
-      if (state.passcode_set && !token) {
+      // Passcode set but no local session marker → also unlock
+      if (state.passcode_set && !flagged) {
         if (!cancelled) nav("/unlock", { replace: true, state: { from: loc.pathname } });
         return;
       }

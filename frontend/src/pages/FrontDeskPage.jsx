@@ -13,6 +13,7 @@ import {
 import { api, fmt } from "@/lib/api";
 import { TID } from "@/constants/testIds";
 import { PageHeader, Panel, Stat, Button, Pill } from "@/components/ui-bits";
+import { getInvoiceTone } from "@/lib/status";
 
 export default function FrontDeskPage() {
   const nav = useNavigate();
@@ -182,8 +183,7 @@ export default function FrontDeskPage() {
 }
 
 function StatusPill({ status, balance }) {
-  if (status === "void") return <Pill tone="red">Void</Pill>;
-  if (status === "draft") return <Pill tone="zinc">Draft</Pill>;
-  if (Number(balance || 0) > 0.005) return <Pill tone="amber">Open</Pill>;
-  return <Pill tone="green">Paid</Pill>;
+  const tone = getInvoiceTone(status, balance);
+  const label = status === "void" ? "Void" : status === "draft" ? "Draft" : tone === "green" ? "Paid" : "Open";
+  return <Pill tone={tone}>{label}</Pill>;
 }

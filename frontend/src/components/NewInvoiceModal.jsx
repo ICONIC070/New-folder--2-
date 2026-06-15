@@ -1,5 +1,5 @@
 /** Picker modal for creating a new invoice — choose customer + vehicle */
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Modal, Button, Input, Label, Select } from "@/components/ui-bits";
 import { api } from "@/lib/api";
@@ -20,7 +20,13 @@ export default function NewInvoiceModal({ open, onClose, onCreated, documentType
       setVehicles([]);
       return;
     }
-    api.listCustomers({ limit: 500 }).then((d) => setCustomers(d.items || []));
+    api
+      .listCustomers({ limit: 500 })
+      .then((d) => setCustomers(d.items || []))
+      .catch((e) => {
+        console.error("Could not load customers:", e);
+        toast.error("Could not load customers");
+      });
   }, [open]);
 
   useEffect(() => {
@@ -28,10 +34,15 @@ export default function NewInvoiceModal({ open, onClose, onCreated, documentType
       setVehicles([]);
       return;
     }
-    api.listVehicles({ customer_id: customerId, limit: 100 }).then((d) => {
-      setVehicles(d.items || []);
-      if (d.items?.length === 1) setVehicleId(d.items[0].id);
-    });
+    api
+      .listVehicles({ customer_id: customerId, limit: 100 })
+      .then((d) => {
+        setVehicles(d.items || []);
+        if (d.items?.length === 1) setVehicleId(d.items[0].id);
+      })
+      .catch((e) => {
+        console.error("Could not load vehicles:", e);
+      });
   }, [customerId]);
 
   const submit = async () => {
@@ -54,15 +65,17 @@ export default function NewInvoiceModal({ open, onClose, onCreated, documentType
     }
   };
 
-  const filtered = !search
-    ? customers
-    : customers.filter((c) =>
-        [c.name, c.phone, c.company, c.email]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase()
-          .includes(search.toLowerCase()),
-      );
+  const filtered = useMemo(() => {
+    if (!search) return customers.slice(0, 40);
+    const needle = search.toLowerCase();
+    const matches = [];
+    for (const c of customers) {
+      if (matches.length >= 40) break;
+      const hay = [c.name, c.phone, c.company, c.email].filter(Boolean).join(" ").toLowerCase();
+      if (hay.includes(needle)) matches.push(c);
+    }
+    return matches;
+  }, [customers, search]);
 
   return (
     <Modal
@@ -90,7 +103,7 @@ export default function NewInvoiceModal({ open, onClose, onCreated, documentType
             onChange={(e) => setSearch(e.target.value)}
           />
           <div className="mt-2 max-h-56 overflow-y-auto rounded-sm border border-border">
-            {filtered.slice(0, 40).map((c) => (
+            {filtered.map((c) => (
               <button
                 key={c.id}
                 onClick={() => setCustomerId(c.id)}
@@ -115,13 +128,20 @@ export default function NewInvoiceModal({ open, onClose, onCreated, documentType
         </div>
         <div>
           <Label>Vehicle</Label>
-          <Select value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} disabled={!customerId}>
+          <Select
+            value={vehicleId}
+            onChange={(e) => setVehicleId(e.target.value)}
+            disabled={!customerId}
+          >
             <option value="">{customerId ? "Pick vehicle…" : "Pick customer first"}</option>
-            {vehicles.map((v) => (
-              <option key={v.id} value={v.id}>
-                {[v.year, v.make, v.model].filter(Boolean).join(" ")} {v.plate ? `· ${v.plate}` : ""}
-              </option>
-            ))}
+            {vehicles.map((v) => {
+              const label = [v.year, v.make, v.model].filter(Boolean).join(" ");
+              return (
+                <option key={v.id} value={v.id}>
+                  {label} {v.plate ? `· ${v.plate}` : ""}
+                </option>
+              );
+            })}
           </Select>
         </div>
       </div>
