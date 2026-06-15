@@ -1,0 +1,46 @@
+{
+  "summary": "Full backend + frontend test pass for Director Auto Shop OS. 9/9 pytest backend tests passed (discover, auth, customers/vehicles/VIN/invoices/lines/payments math, dashboard, reports, inventory CRUD, AI SSE streaming, 401 enforcement). Frontend e2e via Playwright verified unlock/login, KPI cards, sidebar nav, command palette (Ctrl+K), customer create + detail, vehicle add (VIN persisted), invoice editor mount + add-line + AI repair-notes streaming, invoices list with all 5 status tabs + search, inventory add+list, reports chart + top customers panel, settings shop name persistence after reload.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Reports", "issues": ["Initial recharts warning 'width(-1) height(-1)' on first render before container sizes — cosmetic, chart still renders. Consider setting explicit min-height on chart container."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_director_backend.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Add data-testid to inventory modal description input (e.g. TID.inventory.descriptionInput) for reliable automated testing — currently only the autofocused input lets us type, which is fragile.",
+    "Consider giving the custom <Modal> component role=\"dialog\" + aria-modal=true for accessibility and to allow scoped queries inside modals during testing.",
+    "Recharts container size warning on first paint of /reports — set min-height/min-width on the chart wrapper to silence.",
+    "When a Modal is open on a page (e.g. Inventory) and the user clicks a sidebar nav link, the overlay can absorb the click in some cases — verify nav clicks always close any open modal or that overlay pointer-events are configured properly."
+  ],
+  "critical_code_review_comments": [
+    "server.py is ~1538 lines — large single-file FastAPI app; consider splitting into routers (auth, customers, vehicles, invoices, inventory, ai, reports) for maintainability.",
+    "Mongo _id is consistently excluded via projection ({\"_id\": 0}) or _strip_mongo helper — good.",
+    "JWT secret has a default fallback in code ('director-secret-change-me') — currently overridden by .env; for prod-hardening, make it fail fast if env var missing.",
+    "VIN decode endpoint correctly returns 502 on external NHTSA failure rather than 500 — matches spec.",
+    "Invoice totals math verified: subtotal 220, tax 28.60 (13%), total 248.60, after 200 cash payment balance=48.60, status='open' — exact match.",
+    "AI repair-notes endpoint returns text/event-stream with proper SSE 'data:' chunks and 'event: done' terminator — streaming infra correct.",
+    "Inventory description input lacks data-testid — testability gap.",
+    "_recalc_invoice_totals auto-flips status to 'completed' when balance<=0.005 — correct, but bypasses void state properly.",
+    "issued_at lexical comparison uses 'T99:99:99' upper-bound sentinel — works because ISO timestamps sort lexically; mildly hacky but acceptable.",
+    "CORS allow_credentials=True with allow_origins='*' is technically invalid per CORS spec (browsers will refuse credentials with wildcard). For prod, set explicit CORS_ORIGINS."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_director_backend.py (new)"
+  ],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "100% of critical flows verified"},
+  "test_credentials": "Shop passcode '1234' (set during first run; reused). /app/memory/test_credentials.md was empty — recommend documenting there.",
+  "seed_data_creation": "Created TEST_-prefixed customer 'Acme Towing' + customer 'TEST_CustUI_<ts>' with vehicle VIN 1HGBH41JXMN109186 (1991 Honda Accord), an invoice with subtotal=220/total=248.60/balance=48.60, and TEST_UI inventory items. Did not clean up — left as evidence; safe to remove since prefixed.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend pytest file at /app/backend/tests/test_director_backend.py is the regression suite — runs in ~6s. Passcode is set to '1234' already; auth_state will report passcode_set=true. Frontend uses React Router; AppShell renders sidebar + outlet. Modal component does NOT add role='dialog' — to target inputs inside modals, rely on autofocus + page.keyboard.type or add data-testids to specific fields. Reports page renders fine when navigated directly via URL; the earlier failure to reach /reports from inventory was caused by an open inventory modal absorbing the sidebar click.",
+  "rca of the issue": "No outstanding bugs. Single minor testability gap: Inventory modal description input has no data-testid, requiring fallback to autofocus+keyboard typing in playwright. Mitigation: add `data-testid={TID.inventory.descriptionInput}` to the description <Input> in InventoryPage.jsx line ~257."
+}
