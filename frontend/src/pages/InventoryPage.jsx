@@ -255,6 +255,7 @@ export default function InventoryPage() {
           <div className="col-span-2">
             <Label>Description *</Label>
             <Input
+              data-testid="inventory-description-input"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               autoFocus

@@ -123,7 +123,7 @@ export default function ReportsPage() {
             <div className="eyebrow">Revenue</div>
             <h3 className="font-heading text-base font-bold">Trend</h3>
           </div>
-          <div className="h-80 w-full p-4">
+          <div className="h-80 min-h-[320px] w-full p-4">
             {series.length === 0 ? (
               <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                 No data in this range.
