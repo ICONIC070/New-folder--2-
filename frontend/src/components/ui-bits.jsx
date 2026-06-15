@@ -1,5 +1,6 @@
 /** Common UI primitives for Director — light wrappers around tailwind classes */
-import React from "react";
+import React, { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({ eyebrow, title, description, right, children }) {
@@ -135,6 +136,24 @@ export function EmptyState({ icon: Icon, title, body, action }) {
 }
 
 export function Modal({ open, onClose, title, children, footer, size = "md" }) {
+  const location = useLocation();
+  // Auto-close on route change — prevents modal backdrop from intercepting
+  // clicks on the sidebar / command palette after navigation.
+  useEffect(() => {
+    if (open) onClose?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
+  // Escape closes
+  useEffect(() => {
+    if (!open) return undefined;
+    const handler = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [open, onClose]);
+
   if (!open) return null;
   const widths = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl", xl: "max-w-5xl" };
   return (

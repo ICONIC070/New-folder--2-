@@ -44,10 +44,21 @@
 - AI predictive maintenance (per-vehicle, returns JSON urgency-tagged items)
 - NHTSA VIN decode (cached)
 
-**Phase-6 security & reliability**
-- bcrypt passcode hash with 12 rounds
-- JWT bearer auth, 30-day expiry, auto-redirect to /unlock on 401
-- All money math server-side (no client-side trust); soft-void over hard-delete
+**Phase-6 security & reliability (v3.1 — hardened Jun 15, 2026)**
+- **HttpOnly cookie auth** — JWT session moved out of localStorage into a `Secure` / `HttpOnly` / `SameSite=Lax` cookie set on `/api/auth/login` & `/api/auth/set-passcode`. Backend `require_auth` accepts cookie OR `Authorization: Bearer` for SSE/fetch compatibility. New `POST /api/auth/logout` clears the cookie.
+- Frontend localStorage now only carries a non-sensitive `director.authed` marker
+- bcrypt passcode hash with 12 rounds (12-round work factor)
+- All money math server-side (no client trust); soft-void over hard-delete
+
+**Phase-7 code quality refactor (Jun 15, 2026)**
+- Extracted 4 sub-components from CustomerDetailPage (was 340 → 170 LoC): `AdvisoriesPanel`, `CustomerVehiclesTable`, `CustomerInvoicesTable`, `VehicleQuickAddModal`
+- Centralized status-pill logic in `/app/frontend/src/lib/status.js` (`getInvoiceTone`, `getUrgencyTone`, `getKindTone`) — eliminates nested ternaries across 5 pages
+- Converted async data-loading patterns to `useCallback`+`useEffect([load])` across 6 pages
+- Replaced array-index keys with stable composite keys
+- `useMemo` for filter/join operations in `NewInvoiceModal`, `CommandPalette`, `CustomerInvoicesTable`
+- Empty catch blocks → `console.error` + user `toast.error`
+- Modal component now auto-closes on route change + Escape key
+- Modal has `role="dialog"` / `aria-modal="true"`
 
 ## Test status
 - Backend: 9/9 pytest backend tests PASS (`/app/backend/tests/test_director_backend.py`)
