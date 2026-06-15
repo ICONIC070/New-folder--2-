@@ -1,0 +1,96 @@
+{
+  "theme": "Dark",
+  "archetype": "Archetype 4: Swiss & High-Contrast (Dark Variant - Industrial OS)",
+  "emotion": "Professional, powerful, efficient, precise, unyielding.",
+  "typography": {
+    "fonts": {
+      "heading": "Chivo, sans-serif",
+      "body": "Manrope, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "scale": {
+      "h1": "text-4xl tracking-tight font-black",
+      "h2": "text-2xl tracking-tight font-bold",
+      "h3": "text-xl font-bold",
+      "h4": "text-lg font-semibold",
+      "body": "text-sm",
+      "small": "text-xs",
+      "mono": "text-[11px] font-mono tracking-widest uppercase"
+    }
+  },
+  "colors": {
+    "background": {
+      "default": "#050505",
+      "surface": "#111111",
+      "surface_hover": "#1A1A1A",
+      "border": "#27272A"
+    },
+    "text": {
+      "primary": "#FFFFFF",
+      "secondary": "#A1A1AA",
+      "disabled": "#52525B",
+      "inverse": "#000000"
+    },
+    "accent": {
+      "primary": "#EAB308",
+      "primary_hover": "#CA8A04",
+      "danger": "#EF4444",
+      "success": "#22C55E",
+      "info": "#3B82F6"
+    }
+  },
+  "spacing_and_layout": {
+    "density": "High density for data tables, spacious for auth/landing.",
+    "border_radius": "Rounded-none to rounded-sm (max 4px). Sharp, precise edges.",
+    "container_padding": "p-4 to p-6 for dashboard panels.",
+    "table_patterns": "Sticky headers, compact rows, virtualization for >1000 items, column pinning, keyboard navigable.",
+    "alignment": "Left-align mostly. Command-center feel."
+  },
+  "components": {
+    "buttons": "Flat background, 1px subtle border, sharp corners, clear hover state.",
+    "inputs": "Bg-transparent, border-border, focus:ring-1 focus:ring-accent-primary.",
+    "cards": "Flat background, 1px solid border (border-border), no soft shadows, sharp inner contrasts.",
+    "badges": "JetBrains Mono, uppercase, border 1px, small text.",
+    "command_palette": "Central to navigation (Ctrl+K). Blur backdrop, instant search results."
+  },
+  "motion": {
+    "interactions": "Instant feedback, micro-interactions on hover (bg shifts). No bouncy or slow transitions.",
+    "transitions": "transition-colors duration-150 ease-in-out"
+  },
+  "icons_and_assets": {
+    "library": "@phosphor-icons/react",
+    "style": "Duotone or Regular weight, functional and scalable."
+  },
+  "image_urls": {
+    "auth_background": {
+      "url": "https://images.unsplash.com/photo-1632405862117-236585cfb757?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2ODh8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBhdXRvJTIwd29ya3Nob3AlMjBpbnRlcmlvcnxlbnwwfHx8fDE3ODE0OTg2NjB8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Modern auto workshop interior, use as a dimmed background for the passcode unlock screen."
+    },
+    "auth_background_alt": {
+      "url": "https://images.unsplash.com/photo-1596986952526-3be237187071?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2ODh8MHwxfHNlYXJjaHwyfHxtb2Rlcm4lMjBhdXRvJTIwd29ya3Nob3AlMjBpbnRlcmlvcnxlbnwwfHx8fDE3ODE0OTg2NjB8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Black car in garage, alternative for auth page."
+    },
+    "mechanic_portrait": {
+      "url": "https://images.unsplash.com/photo-1615906655593-ad0386982a0f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHxtZWNoYW5pYyUyMHdvcmtpbmclMjBlbmdpbmUlMjBjbG9zZSUyMHVwfGVufDB8fHx8MTc4MTQ5ODY2MHww&ixlib=rb-4.1.0&q=85",
+      "description": "Mechanic working on car engine, can be used for team avatars or dashboard empty states."
+    },
+    "mechanic_portrait_alt": {
+      "url": "https://images.unsplash.com/photo-1517524206127-48bbd363f3d7?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwyfHxtZWNoYW5pYyUyMHdvcmtpbmclMjBlbmdpbmUlMjBjbG9zZSUyMHVwfGVufDB8fHx8MTc4MTQ5ODY2MHww&ixlib=rb-4.1.0&q=85",
+      "description": "Mechanic close up."
+    },
+    "shop_logo": {
+      "url": "https://images.unsplash.com/photo-1454117096348-e4abbeba002c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzN8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGdlb21ldHJpYyUyMGxvZ28lMjB3aGl0ZSUyMGJhY2tncm91bmR8ZW58MHx8fHwxNzgxNDk4NjYwfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Abstract geometric pattern, useful as a placeholder logo or brand pattern."
+    }
+  },
+  "instructions_to_main_agent": [
+    "Use standard HTML/Tailwind for structural layout and Shadcn for complex interactions.",
+    "Implement density controls for data tables (compact, comfortable).",
+    "Embed keyboard shortcuts (e.g., Ctrl+K for search, Cmd+S for save) and display visible kbd badges next to actions.",
+    "Ensure the invoice/estimate editor is inline-editable for parts/labor line items.",
+    "Do NOT use Space Grotesk, Inter, or Roboto. Use Chivo for headings, Manrope for body, JetBrains Mono for data.",
+    "Ensure all interactive elements have data-testid attributes (e.g., data-testid='invoice-save-button').",
+    "Avoid purple gradients. Stick to the industrial palette: Deep Obsidian base, Amber/Yellow primary accent.",
+    "Use Phosphor icons. Provide installation command: yarn add @phosphor-icons/react."
+  ]
+}
